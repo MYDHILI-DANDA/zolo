@@ -1,0 +1,53 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: movewise_db
+    environment:
+      POSTGRES_USER: movewise
+      POSTGRES_PASSWORD: movewise_dev_password
+      POSTGRES_DB: movewise
+    ports:
+      - "5432:5432"
+    volumes:
+      - movewise_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U movewise"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: movewise_backend
+    env_file:
+      - .env.example
+    environment:
+      DATABASE_URL: postgresql+psycopg2://movewise:movewise_dev_password@db:5432/movewise
+      CORS_ORIGINS: http://localhost:5173,http://localhost:3000
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - movewise_media:/app/storage
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: movewise_frontend
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  movewise_pgdata:
+  movewise_media:

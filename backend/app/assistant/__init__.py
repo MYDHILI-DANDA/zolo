@@ -1,0 +1,1 @@
+"""MOVEWISE AI Assistant package."""
